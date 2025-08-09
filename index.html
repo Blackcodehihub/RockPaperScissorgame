@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock Paper Scissors</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        /* Custom font and styles */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: #1a202c;
+            color: #a0aec0;
+        }
+        .choice-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .choice-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        .choice-icon {
+            transition: transform 0.3s ease-in-out;
+        }
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            75% { transform: translateX(10px) rotate(5deg); }
+        }
+        .win-animation {
+            animation: win-pulse 0.6s 2;
+        }
+        @keyframes win-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .lose-animation {
+            animation: lose-fade 1s;
+            opacity: 0.5;
+        }
+        @keyframes lose-fade {
+            from { opacity: 1; }
+            to { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-2xl mx-auto p-4 md:p-8 text-center">
+        <!-- Game Title -->
+        <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">ROCK PAPER SCISSORS</h1>
+        <p class="mb-8 text-lg text-gray-400">First to 5 points wins!</p>
+
+        <!-- Scoreboard -->
+        <div class="bg-gray-800 rounded-lg p-4 mb-8 shadow-lg">
+            <h2 class="text-2xl font-semibold text-white mb-2">SCORE</h2>
+            <div class="flex justify-center items-center text-3xl md:text-4xl text-white">
+                <div class="player-score-container">
+                    <span id="player-score">0</span>
+                    <p class="text-sm text-green-400">PLAYER</p>
+                </div>
+                <span class="mx-4">:</span>
+                <div class="computer-score-container">
+                    <span id="computer-score">0</span>
+                    <p class="text-sm text-red-400">COMPUTER</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Display -->
+        <div id="result-display" class="min-h-[150px] flex justify-center items-center mb-8">
+            <div class="flex flex-col md:flex-row items-center justify-around w-full">
+                <!-- Player's Choice -->
+                <div class="flex flex-col items-center">
+                    <p class="text-white mb-2">YOU CHOSE</p>
+                    <div id="player-choice-icon" class="text-5xl text-green-400 choice-icon">?</div>
+                </div>
+
+                <!-- Result Message -->
+                <div class="my-4 md:my-0 mx-8">
+                     <p id="result-message" class="text-2xl md:text-3xl font-bold text-white">Choose your weapon!</p>
+                </div>
+
+                <!-- Computer's Choice -->
+                <div class="flex flex-col items-center">
+                    <p class="text-white mb-2">COMPUTER CHOSE</p>
+                    <div id="computer-choice-icon" class="text-5xl text-red-400 choice-icon">?</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Player Choices -->
+        <div class="flex justify-center space-x-4 md:space-x-8">
+            <button class="choice-btn bg-blue-500 hover:bg-blue-600 text-white p-4 rounded-full shadow-lg" data-choice="rock">
+                <i class="fas fa-hand-rock fa-2x"></i>
+            </button>
+            <button class="choice-btn bg-yellow-500 hover:bg-yellow-600 text-white p-4 rounded-full shadow-lg" data-choice="paper">
+                <i class="fas fa-hand-paper fa-2x"></i>
+            </button>
+            <button class="choice-btn bg-red-500 hover:bg-red-600 text-white p-4 rounded-full shadow-lg" data-choice="scissors">
+                <i class="fas fa-hand-scissors fa-2x"></i>
+            </button>
+        </div>
+
+        <!-- Reset Button -->
+        <div class="mt-12">
+            <button id="reset-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                Reset Game
+            </button>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div id="winner-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg p-8 text-center shadow-2xl">
+            <h2 id="winner-message" class="text-4xl font-bold text-white mb-6"></h2>
+            <button id="play-again-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg text-xl transition duration-300">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const playerScoreEl = document.getElementById('player-score');
+        const computerScoreEl = document.getElementById('computer-score');
+        const resultMessageEl = document.getElementById('result-message');
+        const playerChoiceIconEl = document.getElementById('player-choice-icon');
+        const computerChoiceIconEl = document.getElementById('computer-choice-icon');
+        const choiceButtons = document.querySelectorAll('.choice-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const winnerModal = document.getElementById('winner-modal');
+        const winnerMessageEl = document.getElementById('winner-message');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const playerScoreContainer = document.querySelector('.player-score-container');
+        const computerScoreContainer = document.querySelector('.computer-score-container');
+
+        // Game state
+        let playerScore = 0;
+        let computerScore = 0;
+        const winningScore = 5;
+        const choices = ['rock', 'paper', 'scissors'];
+        const choiceIcons = {
+            rock: '<i class="fas fa-hand-rock"></i>',
+            paper: '<i class="fas fa-hand-paper"></i>',
+            scissors: '<i class="fas fa-hand-scissors"></i>',
+            default: '?'
+        };
+
+        // Sound Effects using Tone.js
+        const winSound = new Tone.Synth({ oscillator: { type: 'sine' } }).toDestination();
+        const loseSound = new Tone.Synth({ oscillator: { type: 'square' } }).toDestination();
+        const tieSound = new Tone.Synth({ oscillator: { type: 'triangle' } }).toDestination();
+
+        // --- Event Listeners ---
+
+        // Player makes a choice
+        choiceButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (playerScore < winningScore && computerScore < winningScore) {
+                    const playerChoice = button.dataset.choice;
+                    playRound(playerChoice);
+                }
+            });
+        });
+
+        // Reset game
+        resetBtn.addEventListener('click', resetGame);
+        playAgainBtn.addEventListener('click', () => {
+            winnerModal.classList.add('hidden');
+            resetGame();
+        });
+
+
+        // --- Game Logic ---
+
+        /**
+         * Plays a single round of the game.
+         * @param {string} playerChoice - The player's selection ('rock', 'paper', or 'scissors').
+         */
+        function playRound(playerChoice) {
+            const computerChoice = getComputerChoice();
+            const winner = getWinner(playerChoice, computerChoice);
+
+            updateUI(playerChoice, computerChoice, winner);
+            updateScore(winner);
+            checkForGameOver();
+        }
+
+        /**
+         * Generates a random choice for the computer.
+         * @returns {string} The computer's choice.
+         */
+        function getComputerChoice() {
+            const randomIndex = Math.floor(Math.random() * choices.length);
+            return choices[randomIndex];
+        }
+
+        /**
+         * Determines the winner of the round.
+         * @param {string} p - Player's choice.
+         * @param {string} c - Computer's choice.
+         * @returns {string} 'player', 'computer', or 'tie'.
+         */
+        function getWinner(p, c) {
+            if (p === c) {
+                return 'tie';
+            }
+            if (
+                (p === 'rock' && c === 'scissors') ||
+                (p === 'paper' && c === 'rock') ||
+                (p === 'scissors' && c === 'paper')
+            ) {
+                return 'player';
+            }
+            return 'computer';
+        }
+
+        /**
+         * Updates the score based on the round winner.
+         * @param {string} winner - The winner of the round.
+         */
+        function updateScore(winner) {
+            if (winner === 'player') {
+                playerScore++;
+                playerScoreEl.textContent = playerScore;
+                winSound.triggerAttackRelease("C5", "8n");
+                playerScoreContainer.classList.add('win-animation');
+                setTimeout(() => playerScoreContainer.classList.remove('win-animation'), 1200);
+            } else if (winner === 'computer') {
+                computerScore++;
+                computerScoreEl.textContent = computerScore;
+                loseSound.triggerAttackRelease("C3", "8n");
+                computerScoreContainer.classList.add('win-animation');
+                setTimeout(() => computerScoreContainer.classList.remove('win-animation'), 1200);
+            } else {
+                tieSound.triggerAttackRelease("E4", "8n");
+            }
+        }
+
+        /**
+         * Updates the UI elements to reflect the round's result.
+         * @param {string} playerChoice - The player's choice.
+         * @param {string} computerChoice - The computer's choice.
+         * @param {string} winner - The winner of the round.
+         */
+        function updateUI(playerChoice, computerChoice, winner) {
+            // Display choices
+            playerChoiceIconEl.innerHTML = choiceIcons[playerChoice];
+            computerChoiceIconEl.innerHTML = choiceIcons[computerChoice];
+            
+            // Add shake animation to icons
+            playerChoiceIconEl.classList.add('shake');
+            computerChoiceIconEl.classList.add('shake');
+            setTimeout(() => {
+                playerChoiceIconEl.classList.remove('shake');
+                computerChoiceIconEl.classList.remove('shake');
+            }, 500);
+
+
+            // Display result message
+            if (winner === 'player') {
+                resultMessageEl.textContent = "You Win!";
+                resultMessageEl.style.color = '#48bb78'; // green-400
+            } else if (winner === 'computer') {
+                resultMessageEl.textContent = "You Lose!";
+                resultMessageEl.style.color = '#f56565'; // red-400
+            } else {
+                resultMessageEl.textContent = "It's a Tie!";
+                resultMessageEl.style.color = '#ecc94b'; // yellow-400
+            }
+        }
+
+        /**
+         * Checks if the game is over and displays the winner modal.
+         */
+        function checkForGameOver() {
+            if (playerScore === winningScore) {
+                winnerMessageEl.textContent = "YOU ARE THE CHAMPION!";
+                winnerMessageEl.style.color = '#48bb78';
+                winnerModal.classList.remove('hidden');
+            } else if (computerScore === winningScore) {
+                winnerMessageEl.textContent = "COMPUTER WINS!";
+                 winnerMessageEl.style.color = '#f56565';
+                winnerModal.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Resets the game to its initial state.
+         */
+        function resetGame() {
+            playerScore = 0;
+            computerScore = 0;
+            playerScoreEl.textContent = playerScore;
+            computerScoreEl.textContent = computerScore;
+            resultMessageEl.textContent = "Choose your weapon!";
+            resultMessageEl.style.color = 'white';
+            playerChoiceIconEl.innerHTML = choiceIcons.default;
+            computerChoiceIconEl.innerHTML = choiceIcons.default;
+        }
+
+    </script>
+</body>
+</html>
